@@ -18,8 +18,6 @@ website:
         text: Publications
       - href: cv.qmd
         text: CV
-      - href: blog.qmd
-        text: Blog
     right:
       - icon: github
         href: https://github.com/jaimoondra

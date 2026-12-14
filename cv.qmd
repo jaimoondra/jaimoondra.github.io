@@ -2,44 +2,75 @@
 title: "CV"
 ---
 
-<!-- Tip: export a PDF version of your CV to files/cv.pdf and link it here. -->
+[Download CV (PDF)](files/cv_general.pdf){.btn .btn-primary download="Jai-Moondra-CV.pdf"}
 
-See [here](https://jaimoondra.github.io/files/resume_Oct_5.pdf) for a PDF copy.
+**Jai Moondra** · Postdoctoral Fellow at Carnegie Mellon University · Pittsburgh, PA<br>
+[jmoondra@andrew.cmu.edu](mailto:jmoondra@andrew.cmu.edu) · [GitHub](https://github.com/jaimoondra) · [Google Scholar](https://scholar.google.com/citations?view_op=list_works&hl=en&user=UexdYR8AAAAJ)
 
-## Education and experience
+## Research interests
 
-- **Postdoctoral Fellow** at *Tepper School of Business, Carnegie Mellon University*, January 2026-present
-- **Ph.D.**&nbsp;in Algorithms, Combinatorics and Optimization (ACO), *Georgia Tech*, 2021–2025
-- **Visiting Scholar** at *Sloan School of Management, Massachusetts Institute of Technology*, Fall 2024
-- **Research Scientist Intern**, *Amazon*, Seattle, Summer 2024
-- **B.Tech.** in Computer Science and Engineering, *Indian Institute of Technology Delhi*, 2015–2019
-- **Research Intern** at *Duke University*, Summer 2018
-- **Research Intern** at *Indian Statistical Institute Bengaluru*, Summer 2017
+Discrete optimization (approximation algorithms, stochastic optimization), machine learning (online learning, LLM personalization), and quantum optimization.
+
+## Academic appointments
+
+**Carnegie Mellon University, Tepper School of Business** · Pittsburgh, PA<br>
+Postdoctoral Fellow · January 2026–present<br>
+Supervisor: Dr. R. Ravi
+
+**Massachusetts Institute of Technology, Sloan School of Management** · Cambridge, MA<br>
+Visiting Scholar · Fall 2024
+
+**Georgia Institute of Technology** · Atlanta, GA<br>
+Graduate Research Assistant · January 2021–December 2025
+
+## Education
+
+**Georgia Institute of Technology, School of Computer Science** · Atlanta, GA<br>
+Ph.D., Algorithms, Combinatorics, and Optimization (ACO) · 2021–2025<br>
+Dissertation: *New Directions in Multi-Objective Optimization with Applications*<br>
+Advisors: Dr. Swati Gupta and Dr. Mohit Singh
+
+**Indian Institute of Technology Delhi** · New Delhi, India<br>
+B.Tech., Computer Science and Engineering · 2015–2019
+
+## Publications and working papers
+
+See the [Publications](publications.qmd) page for the full list, organized by topic, with paper links.
 
 ## Awards and fellowships
 
-- Poster on *Reusing Combinatorial Structure: Faster Iterative Projections over Submodular Base Polytopes* received honorable mention for best poster at Mixed Integer Programming (MIP) 2022; joint work with Hassan Mortagy and Swati Gupta.
-- ARC-ACO fellowship at Georgia Tech for Spring 2023: this is jointly awarded by the Algorithms and Randomness Center and the Algorithms, Combinatorics, and Optimization program at Georgia Tech each year.
+- **Honorable Mention, Best Poster**, Mixed Integer Programming Workshop, 2022, for *Reusing Combinatorial Structure: Faster Iterative Projections over Submodular Base Polytopes*.
+- **ARC-ACO Fellowship**, Georgia Tech Algorithms and Randomness Center, Spring 2023.
+- **National Talent Search Examination (NTSE) Fellowship** for high-school students in India, 2013.
 
-## Publications
+## Internships
 
-See the [Publications](publications.qmd) page for the full list.
+**Amazon** · Seattle, WA<br>
+Research Scientist Intern · Summer 2024<br>
+Host: Supply Chain Optimization Technologies (SCOT) group<br>
+Worked on integrating ML predictions with classical simulations for supply chain optimization.
 
-## Service
+**Duke University, Department of Computer Science** · Durham, NC<br>
+Research Intern · Summer 2018<br>
+Hosts: Dr. Debmalya Panigrahi and Dr. Rong Ge
 
-- Teaching Assistant at Georgia Tech, Spring 2023 and Spring 2024
-- Paper reviews for conferences and journals including FOCS, STOC, SODA, NeurIPS, ITCS, IPCO, APPROX, ACDA, Math Programming, Operations Research, and SIDMA.
-- Session co-chair on Discrete Optimization with Swati Gupta at INFORMS 2023.
+**Indian Statistical Institute, Department of Mathematics** · Bengaluru, India<br>
+Research Intern · Summer 2017<br>
+Host: Dr. T.S.S.R.K. Rao
 
-## Invited Talks
+## Teaching
 
-- *Bridging Theory and Practice for Balancing Notions of Equity with Small Portfolios* at INFORMS (2024)
-- *Graph theoretic tools for noise reduction in Quantum Approximate Optimization Algorithm (QAOA)* at TIFR (2024)
-- *Balancing Notions of Equity: Trade-offs Between Fair Portfolio Sizes and Achievable Guarantees* at SODA (2025)
-- *Portfolio Approximations and Fairness in Combinatorial Optimization* at
-  - IIT Delhi (2024)
-  - IISc Bengaluru (2025)
-  - IIT Bombay (2024)
-- *Portfolio Approximations and Fairness in Combinatorial Optimization* at INFORMS (2023)
-- *Which $L_p$ norm is the fairest? Approximations for fair facility location across all "$p$"* at EC (2023)
-- *Fairness Objectives in Facility Location Problems* at INFORMS (2022)
+- **Teaching Assistant**, Georgia Tech, *Continuous Optimization and Sampling*, Spring 2022. Instructor: Dr. Santosh Vempala.
+- **Teaching Assistant**, Georgia Tech, *Advanced Algorithms*, Spring 2023. Instructor: Dr. Sahil Singla.
+
+## Selected talks
+
+- *One Solution Isn't Enough: Portfolios for Optimization, Fairness, and Learning*. INFORMS (2026).
+- *Stochastic Function Certification with Correlations*. CMU Tepper (2026).
+- *Balancing Notions of Equity*. SODA (2025).
+- *New Approaches to Multi-Objective Optimization with Applications to Fairness and Learning*. IIT Delhi, IISc Bengaluru, and IIT Bombay (2025).
+- *Hybrid Quantum-Classical Algorithms for Max-Cut*. TIFR Mumbai (2025).
+- *Bridging Theory and Practice for Balancing Notions of Equity with Small Portfolios*. INFORMS (2024).
+- *Portfolio Approximations and Fairness in Combinatorial Optimization*. INFORMS (2023).
+- *Which $L_p$ Norm Is the Fairest? Approximations for Fair Facility Location Across All $p$*. EC (2023).
+- *Fairness Objectives in Facility Location Problems*. INFORMS (2022).

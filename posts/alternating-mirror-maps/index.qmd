@@ -1,0 +1,272 @@
+---
+title: "Alternating between mirror maps is suboptimal"
+description: "An explorable example: alternate between projected gradient descent and exponentiated gradient, and watch an adversary force linear regret."
+date: 2026-09-06
+format:
+  html:
+    code-fold: true
+---
+
+Online mirror descent comes in many flavors, each determined by a *mirror map*.
+Two classics: the Euclidean map $h_{\mathrm{euc}}(x) = \tfrac12\|x\|_2^2$
+gives **online projected gradient descent (OPGD)**, and the entropic map
+$h_{\mathrm{ent}}(x) = \sum_i x_i \ln x_i$ gives **online exponentiated gradient
+(OEG)**. On the probability simplex, each of them alone has regret
+$O(\sqrt{T})$ with a suitable step size.
+
+So what if we hedge and use both — OPGD on odd rounds, OEG on even rounds?
+In our paper *Improved Regret Guarantees for Online Mirror Descent for Sparse
+Losses using Block Norm-Based Mirror Maps* (with Swati Gupta and Mohit Singh),
+we show that this natural idea fails badly:
+
+> **Theorem.** There is a family of linear loss functions over the simplex
+> $\Delta_2 = \{x \in \mathbb{R}^2 : x_1 + x_2 = 1,\ x \ge 0\}$ such that the
+> algorithm that starts at $x^{(1)} = (1/2, 1/2)$ and alternates between the
+> OPGD and OEG updates incurs regret $\Omega(T)$, **irrespective of the step
+> sizes** used for OPGD and OEG.
+
+The instance is tiny — two dimensions, linear losses — so you can watch the
+whole thing happen below.
+
+## The instance
+
+Both updates are `MirrorDescentStep`s on $\Delta_2$. With linear loss
+$f^{(t)}(x) = \langle c^{(t)}, x\rangle$ and gradient $c^{(t)}$:
+
+$$
+\text{OPGD:}\quad x^{(t+1)} = \Pi_{\Delta_2}\!\big(x^{(t)} - \eta_{\mathrm{euc}}\, c^{(t)}\big),
+\qquad
+\text{OEG:}\quad x^{(t+1)}_i \;\propto\; x^{(t)}_i \exp\!\big(-\eta_{\mathrm{ent}}\, c^{(t)}_i\big).
+$$
+
+The adversary only needs to know whether the Euclidean step size is large or
+small relative to the horizon $T$:
+
+- **Case 1** ($\eta_{\mathrm{euc}} \ge 16/T$): odd rounds use $f^{(t)}(x) = -x_1$;
+  even rounds use $f^{(t)} = 0$ for $t \le T/8$ and $f^{(t)}(x) = -2x_2$
+  afterwards. The Euclidean steps march the iterate to the vertex
+  $\mathbf{e}_1 = (1,0)$ within $T/8$ rounds. Once $x_2 = 0$, the entropic
+  update can never revive it (it multiplies $x_2$ by something), and the
+  Euclidean update on odd rounds keeps pushing toward $\mathbf{e}_1$ — so the
+  algorithm is stuck at $\mathbf{e}_1$ while the best fixed point in hindsight
+  is $\mathbf{e}_2$. Regret $\ge T/4$.
+- **Case 2** ($\eta_{\mathrm{euc}} < 16/T$): odd rounds use $f^{(t)}(x) = -x_2$
+  and even rounds use $f^{(t)} = 0$. Now the Euclidean steps are too small to
+  get anywhere, and the entropic steps see zero gradient. Regret $\ge T/128$.
+
+An adversary who does not know the step sizes can simply flip a coin between
+the two cases and still forces $\Omega(T)$ expected regret.
+
+## Play with it
+
+Pick step sizes and a horizon, then press **Play**. The left panel shows the
+iterate moving along the simplex (the segment from $\mathbf{e}_1$ to
+$\mathbf{e}_2$); the right panel shows regret over time for the alternating
+algorithm *and* for OPGD-only and OEG-only on the very same loss sequence.
+
+::: {.widget-box}
+
+```{ojs}
+//| echo: false
+viewof etaEuc = Inputs.range([0.01, 1], {value: 0.3, step: 0.01, label: "η_euc (OPGD step size)"})
+viewof etaEnt = Inputs.range([0.01, 2], {value: 0.5, step: 0.01, label: "η_ent (OEG step size)"})
+viewof T = Inputs.range([16, 400], {value: 96, step: 8, label: "Horizon T"})
+viewof lossChoice = Inputs.radio(
+  new Map([["Adversary picks the case", "auto"], ["Case 1 losses", "case1"], ["Case 2 losses", "case2"]]),
+  {value: "auto", label: "Loss sequence"}
+)
+viewof algChoice = Inputs.radio(
+  new Map([["Alternate OPGD / OEG", "alt"], ["OPGD only", "euc"], ["OEG only", "ent"]]),
+  {value: "alt", label: "Animate"}
+)
+```
+
+```{ojs}
+//| echo: false
+// --- the instance -----------------------------------------------------------
+threshold = 16 / T
+activeCase = lossChoice === "auto" ? (etaEuc >= threshold ? "case1" : "case2") : lossChoice
+
+// gradient c^{(t)} of the linear loss f^{(t)}(x) = <c, x>
+lossVec = (t) => {
+  const odd = t % 2 === 1;
+  if (activeCase === "case1") {
+    if (odd) return [-1, 0];
+    return t <= T / 8 ? [0, 0] : [0, -2];
+  }
+  return odd ? [0, -1] : [0, 0];
+}
+
+lossLabel = (c) => {
+  if (c[0] === 0 && c[1] === 0) return "0";
+  const parts = [];
+  if (c[0] !== 0) parts.push(`${c[0] === -1 ? "−" : c[0] + "·"}x₁`);
+  if (c[1] !== 0) parts.push(`${c[1] === -1 ? "−" : c[1] === -2 ? "−2" : c[1] + "·"}x₂`);
+  return parts.join(" ");
+}
+
+// --- the two mirror-descent steps on the simplex in 2D ----------------------
+stepEuc = (x, c, eta) => {
+  const y = [x[0] - eta * c[0], x[1] - eta * c[1]];
+  // Euclidean projection onto {x1 + x2 = 1, x >= 0}
+  let x1 = (y[0] - y[1] + 1) / 2;
+  x1 = Math.min(1, Math.max(0, x1));
+  return [x1, 1 - x1];
+}
+stepEnt = (x, c, eta) => {
+  const w = [x[0] * Math.exp(-eta * c[0]), x[1] * Math.exp(-eta * c[1])];
+  const s = w[0] + w[1];
+  return [w[0] / s, w[1] / s];
+}
+
+// --- run an algorithm for T rounds; regret_t is against the best fixed point in hindsight over rounds 1..t
+simulate = (alg) => {
+  const rows = [];
+  let x = [0.5, 0.5];
+  let cum = 0, C1 = 0, C2 = 0;
+  for (let t = 1; t <= T; t++) {
+    const c = lossVec(t);
+    const loss = c[0] * x[0] + c[1] * x[1];
+    cum += loss; C1 += c[0]; C2 += c[1];
+    const useEuc = alg === "euc" || (alg === "alt" && t % 2 === 1);
+    rows.push({t, x1: x[0], x2: x[1], c, loss, cum, regret: cum - Math.min(C1, C2), map: useEuc ? "euc" : "ent"});
+    x = useEuc ? stepEuc(x, c, etaEuc) : stepEnt(x, c, etaEnt);
+  }
+  return rows;
+}
+
+runs = ({alt: simulate("alt"), euc: simulate("euc"), ent: simulate("ent")})
+algName = ({alt: "Alternate OPGD / OEG", euc: "OPGD only", ent: "OEG only"})
+regretRows = ["alt", "euc", "ent"].flatMap(k => runs[k].map(d => ({t: d.t, regret: d.regret, alg: algName[k]})))
+```
+
+```{ojs}
+//| echo: false
+// --- play / pause / scrub control (self-contained, no external notebooks) ---
+viewof t = {
+  const form = html`<form style="display:flex; align-items:center; gap:.6em; flex-wrap:wrap; margin:.5em 0 .75em">
+    <button name=play type=button style="min-width:5.5em; font-weight:600; padding:.25em .8em; border-radius:6px; border:1px solid #4a5fc1; background:#4a5fc1; color:white; cursor:pointer">Play</button>
+    <button name=reset type=button style="padding:.25em .8em; border-radius:6px; border:1px solid #c9cede; background:white; cursor:pointer">Reset</button>
+    <label style="display:flex; align-items:center; gap:.5em; flex:1; min-width:12em">
+      <span style="font-weight:600">round t</span>
+      <input name=i type=range min=1 max=${T} value=1 step=1 style="flex:1">
+      <output name=o style="min-width:3em; text-align:right">1</output>
+    </label>
+  </form>`;
+  let timer = null;
+  const setValue = (v) => {
+    form.i.value = v;
+    form.o.value = v;
+    form.value = +v;
+    form.dispatchEvent(new CustomEvent("input"));
+  };
+  const stop = () => { if (timer) { clearInterval(timer); timer = null; } form.play.textContent = "Play"; };
+  const start = () => {
+    if (+form.i.value >= T) setValue(1);
+    form.play.textContent = "Pause";
+    timer = setInterval(() => {
+      const v = +form.i.value + 1;
+      if (v >= T) { setValue(T); stop(); } else setValue(v);
+    }, Math.max(15, Math.min(90, 6000 / T)));
+  };
+  form.play.onclick = () => (timer ? stop() : start());
+  form.reset.onclick = () => { stop(); setValue(1); };
+  form.i.oninput = (ev) => { ev.stopPropagation(); setValue(form.i.value); };
+  form.value = 1;
+  invalidation.then(stop);
+  return form;
+}
+```
+
+```{ojs}
+//| echo: false
+cur = runs[algChoice][t - 1]
+caseNote = lossChoice === "auto"
+  ? `η_euc = ${etaEuc.toFixed(2)} ${etaEuc >= threshold ? "≥" : "<"} 16/T = ${threshold.toFixed(3)}, so the adversary plays **Case ${activeCase === "case1" ? 1 : 2}**.`
+  : `Playing **Case ${activeCase === "case1" ? 1 : 2}** losses (16/T = ${threshold.toFixed(3)}).`
+md`${caseNote}
+Round ${cur.t}: update = **${cur.map === "euc" ? "OPGD (Euclidean)" : "OEG (entropic)"}**, loss f(x) = ${lossLabel(cur.c)}, iterate x = (${cur.x1.toFixed(3)}, ${cur.x2.toFixed(3)}), regret so far **${cur.regret.toFixed(2)}**.
+Final regret at T = ${T}: alternating **${runs.alt[T-1].regret.toFixed(1)}**, OPGD only ${runs.euc[T-1].regret.toFixed(1)}, OEG only ${runs.ent[T-1].regret.toFixed(1)}.`
+```
+
+```{ojs}
+//| echo: false
+{
+  const path = runs[algChoice].slice(0, t);
+  const simplexPlot = Plot.plot({
+    width: 380,
+    height: 340,
+    marginLeft: 45,
+    x: {label: "x₁", domain: [-0.08, 1.08], ticks: [0, 0.5, 1]},
+    y: {label: "x₂", domain: [-0.08, 1.08], ticks: [0, 0.5, 1]},
+    marks: [
+      Plot.line([{x1: 1, x2: 0}, {x1: 0, x2: 1}], {x: "x1", y: "x2", stroke: "#c9cede", strokeWidth: 3}),
+      Plot.text([{x1: 1, x2: 0, l: "e₁ = (1, 0)"}, {x1: 0, x2: 1, l: "e₂ = (0, 1)"}],
+        {x: "x1", y: "x2", text: "l", dy: 16, dx: 0, fontSize: 12, fill: "#555"}),
+      Plot.dot(path, {x: "x1", y: "x2", r: 2.5, fill: d => d.map === "euc" ? "#4a5fc1" : "#e4572e", fillOpacity: 0.35}),
+      Plot.dot([{x1: 0.5, x2: 0.5}], {x: "x1", y: "x2", r: 4, fill: "none", stroke: "#888"}),
+      Plot.dot([cur], {x: "x1", y: "x2", r: 8, fill: cur.map === "euc" ? "#4a5fc1" : "#e4572e", stroke: "white", strokeWidth: 2}),
+      Plot.text([cur], {x: "x1", y: "x2", text: d => `x⁽${d.t}⁾`, dy: -16, fontSize: 12, fontWeight: 600})
+    ]
+  });
+  const regretPlot = Plot.plot({
+    width: 520,
+    height: 340,
+    marginLeft: 55,
+    x: {label: "round t", domain: [1, T]},
+    y: {label: "regret", domain: [0, 1.05 * Math.max(1, T / 4, ...regretRows.map(d => d.regret))]},
+    color: {legend: true, domain: Object.values(algName), range: ["#e4572e", "#4a5fc1", "#2a9d8f"]},
+    marks: [
+      Plot.line(regretRows.filter(d => d.t <= t), {x: "t", y: "regret", stroke: "alg", strokeWidth: d => d.alg === algName[algChoice] ? 2.5 : 1.5}),
+      Plot.line(regretRows.filter(d => d.t > t), {x: "t", y: "regret", stroke: "alg", strokeOpacity: 0.18}),
+      Plot.ruleX([t], {stroke: "#999", strokeDasharray: "3 3"}),
+      Plot.ruleY([0]),
+      ...(activeCase === "case1" ? [
+        Plot.ruleX([T / 8], {stroke: "#bbb", strokeDasharray: "2 4"}),
+        Plot.text([{t: T / 8, y: 1.02 * Math.max(1, T / 4, ...regretRows.map(d => d.regret)), l: "T/8: losses switch"}], {x: "t", y: "y", text: "l", fontSize: 11, fill: "#777", textAnchor: "start", dx: 4})
+      ] : [])
+    ]
+  });
+  return html`<div style="display:flex; flex-wrap:wrap; gap:1em; align-items:flex-start; justify-content:center">
+    ${simplexPlot}${regretPlot}
+  </div>`;
+}
+```
+
+:::
+
+Some things to try:
+
+- With the defaults, the alternating algorithm walks to $\mathbf{e}_1$
+  (blue dots are Euclidean steps, orange dots are entropic steps), and after
+  round $T/8$ the losses switch to reward $x_2$ — but it can't move. Its regret
+  line grows linearly while OPGD-only and OEG-only recover.
+- Shrink $\eta_{\mathrm{euc}}$ below $16/T$. The adversary switches to Case 2:
+  now the iterate barely moves at all. Regret is still linear (with a smaller
+  constant, $T/128$, per the proof). OPGD-only with the same tiny step size
+  is equally stuck — it would be fine with a larger step, but then the
+  adversary plays Case 1.
+- Change $\eta_{\mathrm{ent}}$ to anything you like. In Case 1 it is irrelevant
+  once $x_2$ hits zero; in Case 2 the entropic steps see zero gradient. That
+  is the point of the theorem: no choice of the two step sizes helps.
+- Force "Case 1 losses" with a small $\eta_{\mathrm{euc}}$, or "Case 2 losses"
+  with a large one. The alternating algorithm does fine there — the adversary
+  needs to choose the case, which it can do by looking at $\eta_{\mathrm{euc}}$
+  (or by flipping a coin).
+
+Regret here is measured against the best fixed point in hindsight over the
+rounds played so far, so it is nonnegative at every $t$ and equals the usual
+regret at $t = T$.
+
+## Why it fails
+
+The two geometries disagree about what a "small" step is near the boundary of
+the simplex. The Euclidean update can reach a vertex in finitely many steps and
+sets a coordinate exactly to zero; the entropic update is multiplicative and
+treats zero as absorbing. Neither behavior is bad by itself — OPGD moves away
+from the vertex again when the losses change, and OEG never reaches it in the
+first place — but interleaving them combines the worst of both. Combining
+mirror maps well needs a genuinely different mechanism; in the paper we do it
+with a multiplicative-weights meta-algorithm over the mirror maps, which
+achieves the regret of the best of $N$ maps up to an additive
+$O(\rho\sqrt{T \ln N})$ term, where $\rho$ bounds the range of the losses.

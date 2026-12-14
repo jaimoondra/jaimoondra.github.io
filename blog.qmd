@@ -4,7 +4,7 @@ listing:
   contents: posts
   sort: "date desc"
   type: default
-  fields: [date, title, description]
+  fields: [title, description]
 ---
 
 Explorable posts — each one lets you turn the knobs yourself. (The gradient

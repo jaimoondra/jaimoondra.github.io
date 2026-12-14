@@ -1,0 +1,103 @@
+---
+title: "Graph Probing: find k active edges with as few probes as you can"
+description: "An explorable game for the Graph Probing problem: hidden independent vertex states, observable edges, and a small planar graph to probe by hand."
+resources:
+  - widget.html
+---
+
+Suppose each vertex $v$ of a graph $G = (V, E)$ carries a hidden, independent
+Bernoulli random variable $Y_v$ with known $\Pr[Y_v = 1] = p_v$. You cannot look
+at the vertices. What you *can* do is probe an edge $e = (u, v)$, which reveals
+the edge variable
+
+$$
+X_{uv} = Y_u \vee Y_v ,
+$$
+
+i.e., whether at least one endpoint is active. The goal is to adaptively probe
+edges until you have found $k$ active edges, using as few probes as possible in
+expectation. This is the **Graph Probing** problem from my paper
+*Stochastic Function Certification with Correlations* with
+[Rohan Ghuge](https://rohanghuge.github.io/) and
+[Mohit Singh](https://sites.google.com/site/mohitsinghr/)
+([arXiv:2604.02611](https://arxiv.org/abs/2604.02611)).
+
+The edge variables are correlated (two edges sharing an endpoint are both
+active whenever that endpoint is), even though the latent vertex variables are
+independent. That correlation is the whole point: probing one edge tells you
+something about its neighbours, so an adaptive strategy can exploit what it
+has seen so far.
+
+## Why adaptivity matters
+
+Take a star: a center $c$ with $p_c > 0$ and leaves with $p = 0$. Then either
+every edge is active (if $Y_c = 1$) or none is. An adaptive strategy probes one
+edge and knows everything. A strategy that must fix its probing order in
+advance may have to probe all the edges. Gluing many stars together, we show in
+the paper that the *adaptivity gap* for Graph Probing on $n$ vertices is
+$\Omega\!\big(\sqrt{n}/\log n\big)$. On the positive side, the main result of
+that section is a polynomial-time adaptive $O(\log k)$-approximation for Graph
+Probing, relative to the optimal adaptive strategy; it works by reducing to a
+*vertex probing* problem while maintaining the invariant that, conditioned on
+the probes so far, the remaining vertex variables stay independent.
+
+## Play it
+
+The graph below is fixed: a synthetic street-like planar network with 40
+vertices and 53 edges, whose degrees range from 1 (dead ends) to 8 (the main
+junction). The number on each vertex is $p_v$; I chose these to *decrease* with
+degree, so the busy junctions are unlikely to be active (around $0.05$ to
+$0.12$) while dead ends and through-streets are much likelier (around $0.3$ to
+$0.55$). That makes the tradeoff interesting: an edge at a hub is a long shot,
+but a hit there certifies many edges at once. The target is $k = 6$ active
+edges. Each time you press **New game**, the hidden vertex states are
+re-sampled independently from these probabilities; the graph and the
+probabilities never change.
+
+Click an edge to probe it. It turns **green** if $X_e = 1$ and **red** if
+$X_e = 0$. Nothing else is filled in for you: a red edge tells you both of its
+endpoints are inactive, so all other edges at those endpoints are inactive too,
+but the game will happily let you spend probes confirming that. The game ends
+when you have found $k$ green edges (or when you have probed every edge and
+fewer than $k$ active edges existed at all; with these probabilities that is
+extremely rare, well under 1% of realizations).
+
+When a game ends, the hidden vertex states are revealed, and you are told how
+two simple baselines would have done on the *same* hidden realization:
+
+- **Adaptive greedy** probes, at each step, the unprobed edge with the largest
+  probability of being active conditioned on every outcome seen so far. These
+  conditional probabilities are exact: a red edge fixes both endpoints to $0$,
+  a green edge imposes the clause $Y_u \vee Y_v$, and only the vertices in
+  unresolved clauses (at most $2k$ of them) need to be enumerated; every other
+  vertex stays independent with its prior.
+- **Non-adaptive greedy** fixes its order up front, by decreasing prior
+  probability $\Pr[X_e = 1] = 1 - (1 - p_u)(1 - p_v)$, and walks down that list.
+
+Neither baseline is the algorithm from the paper, and neither is optimal; they
+are just natural yardsticks. The checkbox **show conditional edge
+probabilities** displays the same posterior the adaptive greedy uses, if you
+would like to see what you are up against. A small tally of your games this
+session appears after the first one.
+
+```{=html}
+<iframe id="graph-probing-widget" src="widget.html"
+  title="Interactive Graph Probing game"
+  sandbox="allow-scripts" style="display:block;width:100%;height:760px;border:0;"
+  loading="lazy"></iframe>
+<script>
+(() => {
+  const frame = document.getElementById('graph-probing-widget');
+  window.addEventListener('message', event => {
+    if (event.source !== frame.contentWindow || event.data?.type !== 'graph-probing:resize') return;
+    const height = event.data.height;
+    if (Number.isFinite(height) && height > 0 && height < 20000) frame.style.height = `${Math.ceil(height)}px`;
+  });
+})();
+</script>
+```
+
+A few things to try: probe an edge between two low-probability hubs first
+(a red outcome there rules out many edges at once), compare that with starting
+at the edge of highest prior probability, and see whether the hints ever
+disagree with your intuition about which edge to probe next.

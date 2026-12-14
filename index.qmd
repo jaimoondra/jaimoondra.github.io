@@ -15,12 +15,12 @@ about:
     - icon: mortarboard-fill
       text: Google Scholar
       href: "https://scholar.google.com/citations?view_op=list_works&hl=en&user=UexdYR8AAAAJ"
-    - icon: LinkedIn
+    - icon: linkedin
       text: LinkedIn
       href: https://www.linkedin.com/in/jai-moondra/
-    - icon: letter
-      text: CV
-      href: "https://jaimoondra.github.io/files/resume_Oct_5.pdf"
+    - icon: file-earmark-pdf
+      text: CV (pdf)
+      href: files/cv_general.pdf
 ---
 
 ---
@@ -28,8 +28,8 @@ layout: about
 title:
 permalink: /
 subtitle: >
-  Postdoctoral Fellow,
-  CMU Tepper School of Business.
+  <span class="home-role">Postdoctoral Fellow,</span><br>
+  <span class="home-affiliation">CMU Tepper School of Business.</span>
 
 profile:
   align: right
@@ -67,17 +67,19 @@ You can find my thesis [here](https://jaimoondra.github.io/files/thesis.pdf).
 
 More on my research, all of which is with my fantastic collaborators:
 
-- **Approximation algorithms**: I design approximation algorithms for classical combinatorial optimization problems, usually in multi-objective settings motivated by fairness concerns [[SODA 25, Math Prog 26]](https://arxiv.org/abs/2311.03230), [[EC 23]](https://arxiv.org/abs/2211.14873), [[arXiv 22]](https://arxiv.org/abs/2208.04410) and in stochastic settings [[arXiv 26*]](https://arxiv.org/abs/2604.02611).
-The work on facility location [[EC 23]](https://arxiv.org/abs/2211.14873) is accompanied by a [web tool](https://usa-medical-deserts.streamlit.app/) that documents *medical deserts* (poor areas with low access to pharmacies and hospitals) in the US and recommends locations for opening new pharmacies.
+- **Approximation algorithms**: I design approximation algorithms for classical combinatorial optimization problems, usually in multi-objective settings motivated by fairness concerns [[SODA 25, Math Prog 26]](https://arxiv.org/abs/2311.03230), [[EC 23<sup>(J)</sup>]](https://arxiv.org/abs/2211.14873), [[arXiv 22]](https://arxiv.org/abs/2208.04410) and in stochastic settings [[SODA 27]](https://arxiv.org/abs/2604.02611).
+The work on facility location [[EC 23<sup>(J)</sup>]](https://arxiv.org/abs/2211.14873) is accompanied by a [web tool](https://usa-medical-deserts.streamlit.app/) that documents *medical deserts* (poor areas with low access to pharmacies and hospitals) in the US and recommends locations for opening new pharmacies.
 
-- **Responsible AI**: I am interested in the trade-offs between cost and personalization/fairness in ML models, and on cost-effective ways of developing diverse LLMs [\[arXiv 26\]](https://arxiv.org/abs/2604.04144), leaderboards [\[arXiv 26*\]](https://arxiv.org/abs/2605.06656), and policies [[ICML 25]](https://arxiv.org/abs/2502.09724).
+- **Responsible AI**: I am interested in the trade-offs between cost and personalization/fairness in ML models, and on cost-effective ways of developing diverse LLMs [\[arXiv 26<sup>(C)</sup>\]](https://arxiv.org/abs/2604.04144), leaderboards [\[arXiv 26\]](https://arxiv.org/abs/2605.06656), and policies [[ICML 25]](https://arxiv.org/abs/2502.09724).
 
 - **Quantum computing**: I am interested in developing hybrid classical-quantum algorithms and how classical techniques can help improve performance on noisy quantum (NISQ) hardware.
 Specifically, my research develops classical pre-processing methods for QAOA algorithm for QUBO Max-Cut problems, resulting in improved performance and noise reduction in quantum computers [[Quantum 26]](https://jaimoondra.github.io/publication/sparsification-and-decomposition-qaoa) [[Quantum 23]](https://jaimoondra.github.io/publication/warm-started-qaoa) [[Physical Review A 22]](https://jaimoondra.github.io/publication/generating-target-graph-couplings-for-qaoa-from-native-quantum-hardware-couplings).
 
-- **Online learning**: My research involves using combinatorial techniques to provide improved theoretical guarantees and empirical performance of online algorithms [\[arXiv 26*\]](https://arxiv.org/abs/2602.13177) [[NeurIPS 21]](https://arxiv.org/abs/2106.11943).
+- **Online learning**: My research involves using combinatorial techniques to provide improved theoretical guarantees and empirical performance of online algorithms [\[arXiv 26<sup>(J)</sup>\]](https://arxiv.org/abs/2602.13177) [[NeurIPS 21]](https://arxiv.org/abs/2106.11943).
 
-\* denotes papers under review.
+<sup>\(C\)</sup>: papers under review at a conference proceeding.
+
+<sup>\(J\)</sup>: papers under review at a journal.
 
 Outside of work, I enjoy poetry, biking, being in nature, following cricket, and cooking.
 

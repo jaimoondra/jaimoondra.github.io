@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graph Probing game</title>
+<style>
+  :root {
+    --accent: #4a5fc1;
+    --ink: #1f2328;
+    --muted: #6b7280;
+    --line: #e3e6f0;
+    --green: #2e9e5b;
+    --red: #d4453f;
+    --unknown: #9aa3b5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body {
+    font-family: "Avenir Next", "Segoe UI", -apple-system, sans-serif;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 500;
+    padding: 4px 2px 8px;
+  }
+  .box {
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    background: #fafbff;
+    padding: 1rem 1.25rem 1.1rem;
+  }
+  .topbar {
+    display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; align-items: center;
+    margin-bottom: 0.6rem;
+  }
+  .stat { white-space: nowrap; }
+  .stat b { font-variant-numeric: tabular-nums; }
+  .stat .big { font-size: 1.25rem; color: var(--accent); }
+  button {
+    font: inherit; font-weight: 600; color: #fff; background: var(--accent);
+    border: 0; border-radius: 8px; padding: 0.4rem 0.9rem; cursor: pointer;
+  }
+  button:hover { filter: brightness(1.08); }
+  button.secondary { background: #fff; color: var(--accent); border: 2px solid var(--accent); padding: calc(0.4rem - 2px) calc(0.9rem - 2px); }
+  label.toggle { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; color: var(--muted); font-size: 0.95rem; }
+  svg { display: block; width: 100%; height: auto; max-height: 600px; }
+  .edge { stroke: var(--unknown); stroke-width: 4; stroke-linecap: round; cursor: pointer; transition: stroke 0.15s; }
+  .edge.hit { stroke: transparent; stroke-width: 18; }
+  .edge.active { stroke: var(--green); }
+  .edge.inactive { stroke: var(--red); }
+  .edge.revealed { stroke-dasharray: 6 7; opacity: 0.55; }
+  .edge.hover-target { stroke: var(--accent); }
+  .edge.done { cursor: default; }
+  .vertex { fill: #fff; stroke: var(--ink); stroke-width: 2.2; }
+  .vertex.on  { fill: var(--green); stroke: #1d6b3d; }
+  .vertex.off { fill: #fff; stroke: var(--red); stroke-dasharray: 3 3; }
+  .vlabel { font-size: 10px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; fill: var(--ink); }
+  .vertex.on + .vlabel { fill: #fff; }
+  .elabel { font-size: 10px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; fill: var(--accent); paint-order: stroke; stroke: #fafbff; stroke-width: 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; color: var(--muted); font-size: 0.9rem; margin-top: 0.3rem; }
+  .legend span::before { content: ""; display: inline-block; width: 22px; height: 5px; border-radius: 3px; margin-right: 6px; vertical-align: middle; background: var(--unknown); }
+  .legend .g::before { background: var(--green); }
+  .legend .r::before { background: var(--red); }
+  .legend .note::before { display: none; }
+  .message {
+    margin-top: 0.7rem; padding: 0.7rem 0.9rem; border-radius: 8px;
+    background: #eef1fb; border-left: 4px solid var(--accent); line-height: 1.45;
+  }
+  .message.win { background: #e9f7ee; border-left-color: var(--green); }
+  .message.lose { background: #fdecec; border-left-color: var(--red); }
+  .tally { margin-top: 0.7rem; font-size: 0.95rem; color: var(--muted); }
+  .tally table { border-collapse: collapse; margin-top: 0.3rem; }
+  .tally th, .tally td { text-align: right; padding: 0.1rem 0.9rem 0.1rem 0; font-variant-numeric: tabular-nums; }
+  .tally th:first-child, .tally td:first-child { text-align: left; }
+  .tally th { color: var(--ink); font-weight: 600; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="topbar">
+    <div class="stat">Target <b id="kval" class="big"></b> active edges</div>
+    <div class="stat">Found <b id="found" class="big">0</b></div>
+    <div class="stat">Probes used <b id="probes" class="big">0</b></div>
+    <button id="newgame">New game</button>
+    <label class="toggle"><input type="checkbox" id="hints"> show conditional edge probabilities</label>
+  </div>
+
+  <svg id="board" viewBox="0 0 842 526" role="img" aria-label="Planar graph; click an edge to probe it"></svg>
+
+  <div class="legend">
+    <span>unprobed</span><span class="g">probed, active</span><span class="r">probed, inactive</span>
+    <span class="note" style="margin-left:auto">vertex labels show Pr[Y<sub>v</sub> = 1]</span>
+  </div>
+
+  <div id="message" class="message">Click any edge to probe it.</div>
+
+  <div id="tally" class="tally hidden"></div>
+</div>
+
+<script>
+(() => {
+  // ---------- Instance (fixed) ----------
+  // A synthetic street-like planar network: 40 vertices, 53 edges, degrees 1..8.
+  const V = [[83,197],[67,335],[29,459],[202,17],[193,188],[173,341],[168,491],[348,84],[292,198],[292,347],[464,67],[504,179],[496,309],[485,506],[578,40],[601,168],[620,336],[574,471],[781,229],[754,316],[750,492],[812,320],[666,373],[616,97],[452,251],[444,349],[328,391],[359,28],[261,138],[244,192],[122,274],[276,60],[117,340],[773,276],[691,327],[675,246],[501,250],[300,281],[319,134],[400,72]];
+  const P = [0.35,0.3,0.46,0.54,0.33,0.12,0.28,0.12,0.09,0.1,0.28,0.09,0.05,0.53,0.33,0.09,0.11,0.24,0.32,0.11,0.38,0.48,0.5,0.55,0.55,0.52,0.5,0.48,0.47,0.4,0.35,0.31,0.36,0.38,0.36,0.39,0.3,0.35,0.35,0.31];
+  const E = [[4,0],[4,29],[0,30],[3,31],[5,6],[5,9],[5,8],[5,30],[5,32],[20,19],[20,17],[19,21],[19,33],[19,34],[19,35],[18,15],[18,33],[16,15],[16,12],[16,17],[16,22],[16,34],[15,12],[15,11],[15,23],[15,35],[12,13],[12,17],[12,9],[12,24],[12,25],[12,36],[14,11],[14,10],[1,6],[1,2],[1,32],[6,9],[9,26],[9,37],[7,11],[7,27],[7,31],[7,38],[7,39],[11,8],[11,10],[11,36],[8,28],[8,29],[8,37],[8,38],[10,39]];
+  const K = 6;
+  const n = V.length, m = E.length;
+
+  // ---------- Exact inference ----------
+  // Observations only ever constrain vertex states in two ways:
+  //   * a red edge (X_uv = 0) fixes Y_u = Y_v = 0;
+  //   * a green edge (X_uv = 1) imposes the clause Y_u OR Y_v.
+  // A clause with an endpoint fixed to 0 fixes the other endpoint to 1; a clause with an endpoint
+  // fixed to 1 is satisfied and can be dropped. The remaining clauses touch at most 2 * (#green edges)
+  // vertices, and every other vertex is independent with its prior. So we enumerate exactly over the
+  // clause vertices (at most 2K of them, since the game ends after K green edges) and multiply the rest.
+  // obs: array of length m with 1 (seen active), 0 (seen inactive) or -1 (unprobed).
+  function posterior(obs) {
+    const fixed = new Array(n).fill(-1);           // -1 unknown, 0 or 1 known
+    for (let e = 0; e < m; e++) if (obs[e] === 0) { fixed[E[e][0]] = 0; fixed[E[e][1]] = 0; }
+    for (let e = 0; e < m; e++) if (obs[e] === 1) {
+      const [u, v] = E[e];
+      if (fixed[u] === 0 && fixed[v] !== 1) fixed[v] = 1;
+      if (fixed[v] === 0 && fixed[u] !== 1) fixed[u] = 1;
+    }
+    const clauses = [];
+    for (let e = 0; e < m; e++) if (obs[e] === 1) {
+      const [u, v] = E[e];
+      if (fixed[u] === 1 || fixed[v] === 1) continue;     // satisfied
+      clauses.push([u, v]);                                // both unknown (a 0 endpoint would have fixed the other to 1)
+    }
+    const cv = [...new Set(clauses.flat())];               // clause vertices
+    const pos = new Map(cv.map((v, i) => [v, i]));
+    const C = cv.length, NC = 1 << C;
+    // enumerate; collect marginals and pairwise "both zero" for clause vertices
+    const w1 = new Float64Array(C); const both0 = new Float64Array(C * C); let Z = 0;
+    for (let s = 0; s < NC; s++) {
+      let ok = true;
+      for (const [u, v] of clauses) if (!(((s >> pos.get(u)) | (s >> pos.get(v))) & 1)) { ok = false; break; }
+      if (!ok) continue;
+      let w = 1;
+      for (let i = 0; i < C; i++) w *= (s >> i) & 1 ? P[cv[i]] : 1 - P[cv[i]];
+      Z += w;
+      for (let i = 0; i < C; i++) {
+        if ((s >> i) & 1) { w1[i] += w; continue; }
+        for (let j = 0; j < C; j++) if (!((s >> j) & 1)) both0[i * C + j] += w;
+      }
+    }
+    // Pr[Y_v = 0 | obs] for each vertex
+    const q0 = v => fixed[v] >= 0 ? 1 - fixed[v] : pos.has(v) ? 1 - w1[pos.get(v)] / Z : 1 - P[v];
+    const probs = E.map(([u, v]) => {
+      let p00;
+      if (pos.has(u) && pos.has(v)) p00 = both0[pos.get(u) * C + pos.get(v)] / Z;
+      else p00 = q0(u) * q0(v);                            // independent given obs
+      return 1 - p00;
+    });
+    return { probs, fixed };
+  }
+  const priorEdge = posterior(new Array(m).fill(-1)).probs;
+
+  // ---------- Baseline strategies, run on a given hidden realization ----------
+  function edgeStates(y) { return E.map(([u, v]) => (y[u] || y[v]) ? 1 : 0); }
+  // Adaptive greedy: probe the unprobed edge with the largest conditional probability of being active.
+  function runAdaptiveGreedy(y) {
+    const X = edgeStates(y), obs = new Array(m).fill(-1);
+    let found = 0, probes = 0;
+    while (found < K && probes < m) {
+      const { probs } = posterior(obs);
+      let best = -1, bp = -1;
+      for (let e = 0; e < m; e++) if (obs[e] < 0 && probs[e] > bp) { bp = probs[e]; best = e; }
+      obs[best] = X[best]; probes++; found += X[best];
+    }
+    return probes;
+  }
+  // Non-adaptive greedy: fixed order by prior edge probability (ties by index).
+  const fixedOrder = [...Array(m).keys()].sort((a, b) => priorEdge[b] - priorEdge[a] || a - b);
+  function runNonAdaptive(y) {
+    const X = edgeStates(y);
+    let found = 0, probes = 0;
+    for (const e of fixedOrder) { probes++; found += X[e]; if (found >= K) break; }
+    return probes;
+  }
+
+  // ---------- Game state ----------
+  let y, X, obs, found, probes, over;
+  const history = []; // {you, adaptive, nonadaptive, reachable}
+
+  function newGame() {
+    y = P.map(p => Math.random() < p ? 1 : 0);
+    X = edgeStates(y);
+    obs = new Array(m).fill(-1); found = 0; probes = 0; over = false;
+    setMessage('Click any edge to probe it.', '');
+    draw();
+  }
+
+  function probe(e) {
+    if (over || obs[e] >= 0) return;
+    obs[e] = X[e]; probes++; found += X[e];
+    if (found >= K) finish(true);
+    else if (probes >= m) finish(false);
+    draw();
+  }
+
+  function finish(win) {
+    over = true;
+    const adaptive = runAdaptiveGreedy(y), nonadaptive = runNonAdaptive(y);
+    const totalActive = X.reduce((a, b) => a + b, 0);
+    history.push({ you: probes, adaptive, nonadaptive, win });
+    let msg;
+    if (win) {
+      msg = `<b>Done in ${probes} probe${probes === 1 ? '' : 's'}.</b> `;
+    } else {
+      msg = `<b>All ${m} edges probed, but this realization only has ${totalActive} active edge${totalActive === 1 ? '' : 's'}</b> (fewer than ${K}), so no strategy could have found ${K}. `;
+    }
+    msg += `On this same hidden realization, the <i>adaptive greedy</i> baseline would have used <b>${adaptive}</b> probe${adaptive === 1 ? '' : 's'} and the <i>non-adaptive</i> baseline <b>${nonadaptive}</b>. `;
+    msg += `Active vertices are now filled in green; the remaining unprobed edges are shown dashed with their true state.`;
+    setMessage(msg, win ? 'win' : 'lose');
+    renderTally();
+  }
+
+  // ---------- Rendering ----------
+  const svg = document.getElementById('board');
+  const NS_SVG = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs = {}) => { const x = document.createElementNS(NS_SVG, tag); for (const k in attrs) x.setAttribute(k, attrs[k]); return x; };
+  const edgeEls = [], hitEls = [], labelEls = [], vertexEls = [];
+  const R = 13;
+
+  (function build() {
+    const gEdges = el('g'), gHits = el('g'), gLabels = el('g'), gVerts = el('g');
+    E.forEach(([u, v], e) => {
+      const [x1, y1] = V[u], [x2, y2] = V[v];
+      const line = el('line', { x1, y1, x2, y2, class: 'edge' });
+      const hit = el('line', { x1, y1, x2, y2, class: 'edge hit' });
+      hit.addEventListener('click', () => probe(e));
+      hit.addEventListener('mouseenter', () => { if (!over && obs[e] < 0) line.classList.add('hover-target'); });
+      hit.addEventListener('mouseleave', () => line.classList.remove('hover-target'));
+      const lab = el('text', { x: (x1 + x2) / 2, y: (y1 + y2) / 2, class: 'elabel' });
+      gEdges.appendChild(line); gHits.appendChild(hit); gLabels.appendChild(lab);
+      edgeEls.push(line); hitEls.push(hit); labelEls.push(lab);
+    });
+    V.forEach(([x, y], v) => {
+      const c = el('circle', { cx: x, cy: y, r: R, class: 'vertex' });
+      const t = el('text', { x, y, class: 'vlabel' });
+      t.textContent = P[v].toFixed(2).replace(/^0/, '');
+      gVerts.appendChild(c); gVerts.appendChild(t); vertexEls.push(c);
+    });
+    svg.append(gEdges, gHits, gLabels, gVerts);
+  })();
+
+  const hintsBox = document.getElementById('hints');
+  hintsBox.addEventListener('change', draw);
+
+  function draw() {
+    document.getElementById('kval').textContent = K;
+    document.getElementById('found').textContent = found;
+    document.getElementById('probes').textContent = probes;
+    const showHints = hintsBox.checked && !over;
+    const post = showHints ? posterior(obs).probs : null;
+    E.forEach((_, e) => {
+      const line = edgeEls[e];
+      line.classList.remove('active', 'inactive', 'revealed', 'done', 'hover-target');
+      if (obs[e] >= 0) { line.classList.add(obs[e] ? 'active' : 'inactive', 'done'); }
+      else if (over) { line.classList.add(X[e] ? 'active' : 'inactive', 'revealed', 'done'); }
+      hitEls[e].setAttribute('aria-label', `edge ${E[e][0]}-${E[e][1]}`);
+      labelEls[e].textContent = (showHints && obs[e] < 0) ? post[e].toFixed(2).replace(/^0/, '') : '';
+    });
+    V.forEach((_, v) => {
+      vertexEls[v].classList.remove('on', 'off');
+      if (over) vertexEls[v].classList.add(y[v] ? 'on' : 'off');
+    });
+    postSize();
+  }
+
+  function setMessage(html, cls) {
+    const box = document.getElementById('message');
+    box.innerHTML = html; box.className = 'message' + (cls ? ' ' + cls : '');
+  }
+
+  function renderTally() {
+    const t = document.getElementById('tally');
+    const g = history.length;
+    const avg = key => (history.reduce((a, h) => a + h[key], 0) / g).toFixed(2);
+    const best = key => Math.min(...history.map(h => h[key]));
+    t.classList.remove('hidden');
+    t.innerHTML = `Over ${g} game${g === 1 ? '' : 's'} this session (same fixed graph, fresh hidden states each time):
+      <table><tr><th></th><th>best</th><th>average</th></tr>
+      <tr><td>You</td><td>${best('you')}</td><td>${avg('you')}</td></tr>
+      <tr><td>Adaptive greedy</td><td>${best('adaptive')}</td><td>${avg('adaptive')}</td></tr>
+      <tr><td>Non-adaptive greedy</td><td>${best('nonadaptive')}</td><td>${avg('nonadaptive')}</td></tr></table>`;
+  }
+
+  // Report the height of the content itself (not documentElement.scrollHeight, which is never smaller
+  // than the iframe viewport and would feed back into an ever-growing frame). Only post on change.
+  let lastHeight = 0;
+  function postSize() {
+    if (window.parent === window) return;
+    requestAnimationFrame(() => {
+      const box = document.querySelector('.box').getBoundingClientRect();
+      const height = Math.ceil(box.bottom + 8);
+      if (height === lastHeight) return;
+      lastHeight = height;
+      parent.postMessage({ type: 'graph-probing:resize', height }, '*');
+    });
+  }
+  window.addEventListener('resize', postSize);
+  window.addEventListener('load', postSize);
+
+  document.getElementById('newgame').addEventListener('click', newGame);
+  newGame();
+})();
+</script>
+</body>
+</html>

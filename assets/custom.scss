@@ -24,7 +24,7 @@ h1, h2 {
 /* Home page (trestles): narrower photo column, more room for text */
 @media (min-width: 992px) {
   div.quarto-about-trestles .about-entity {
-    flex: 0 0 26%;
+    flex: 0 0 30%;
     padding-right: 2em;
   }
   div.quarto-about-trestles .about-contents {
@@ -106,4 +106,25 @@ a.pub-tag[aria-current="true"]:focus-visible {
 #pub-filter-status {
   font-size: 0.95rem;
   color: #5c636a;
+}
+
+/* Blog posts: don't show the "Published" date in the post title block.
+   (`date:` stays in each post's front matter only to order the blog listing.) */
+.quarto-title-meta > div:has(> .quarto-title-meta-contents > .date) {
+  display: none;
+}
+
+/* Keep the home-page role prominent and the school on its own line. */
+div.quarto-about-trestles .subtitle {
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.home-role {
+  font-size: 1.05rem;
+}
+
+.home-affiliation {
+  font-size: clamp(0.8rem, 2.8vw, 0.95rem);
+  white-space: nowrap;
 }
